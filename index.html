@@ -277,19 +277,22 @@ async function poll(id, seen) {
   }
 }
 
-$("btnConnect").onclick = async () => {
+async function startAuth() {
+  log("requesting authorization url …");
   const a = await api("/api/auth-url");
-  if (!a.ok) { log("failed to create auth url", "err"); return; }
+  if (!a.ok || !a.url) { log("failed to create auth url: " + (a.error || ""), "err"); return; }
   log("redirecting to TikTok authorization …");
-  location.href = a.url;
-};
+  window.location.assign(a.url);
+}
+
+$("btnConnect").onclick = startAuth;
 $("btnRefresh").onclick = async () => {
   log("refreshing token …");
   const r = await api("/api/refresh", {method: "POST"});
   log(r.ok ? "token refreshed" : ("refresh failed: " + r.error), r.ok ? "ok" : "err");
   loadStatus();
 };
-$("btnReauth").onclick = () => $("btnConnect").click();
+$("btnReauth").onclick = startAuth;
 $("btnPublish").onclick = publish;
 
 (async function init() {
