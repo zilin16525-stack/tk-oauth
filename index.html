@@ -1,24 +1,308 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OAuth Callback</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ZL Reels Publisher</title>
 <style>
-body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:60px auto;padding:0 20px;color:#1a1a1a;line-height:1.6}
-code{background:#f2f2f2;padding:2px 6px;border-radius:4px;word-break:break-all}
-.box{background:#f7f7f7;border:1px solid #e0e0e0;border-radius:8px;padding:16px 20px;margin-top:16px}
+  :root{
+    --bg:#0b0e14; --panel:#131823; --panel2:#1a2130; --line:#232c3d;
+    --txt:#e8eef9; --dim:#8a99b3; --accent:#25f4ee; --accent2:#fe2c55;
+    --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:radial-gradient(1200px 600px at 20% -10%,#172033 0%,var(--bg) 55%);
+    color:var(--txt);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+    min-height:100vh;
+  }
+  header{
+    display:flex;align-items:center;gap:14px;padding:16px 28px;
+    border-bottom:1px solid var(--line);background:rgba(11,14,20,.92);
+    position:sticky;top:0;z-index:10;
+  }
+  .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-weight:800;color:#0b0e14;font-size:16px}
+  h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+  .sub{font-size:12px;color:var(--dim);margin-top:1px}
+  .badge{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .badge.env{color:var(--accent);border-color:rgba(37,244,238,.35);background:rgba(37,244,238,.08)}
+  .spacer{flex:1}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--err);box-shadow:0 0 8px currentColor;color:var(--err)}
+  .dot.on{background:var(--ok);color:var(--ok)}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:18px;padding:22px 28px 40px;max-width:1340px;margin:0 auto}
+  @media (max-width:1080px){main{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel),#10141d);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.9px;color:var(--dim);margin:0 0 14px;font-weight:600}
+  .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .kv{display:grid;grid-template-columns:112px 1fr;gap:8px 14px;font-size:13px}
+  .kv .k{color:var(--dim)}
+  .kv .v{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+  button{
+    font:inherit;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),#3ddad6);color:#062328;font-weight:650;
+    transition:.15s transform,.15s filter;
+  }
+  button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt);font-weight:500}
+  button.primary{background:linear-gradient(135deg,var(--accent2),#ff5f7e);color:#fff;font-size:15px;padding:12px 22px}
+  .videos{display:flex;flex-direction:column;gap:8px}
+  .vid{
+    display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);
+    border-radius:11px;background:var(--panel2);cursor:pointer;transition:.12s;
+  }
+  .vid:hover{border-color:#36445e}
+  .vid.sel{border-color:var(--accent);background:rgba(37,244,238,.07)}
+  .vid .name{font-weight:600;font-size:13px}
+  .vid .meta{font-size:11.5px;color:var(--dim);margin-top:2px}
+  .rid{width:16px;height:16px;border-radius:50%;border:2px solid #3c4a64;flex:0 0 auto}
+  .vid.sel .rid{border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--accent)}
+  select,input[type=text]{
+    width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:9px 12px;font:inherit;outline:none;
+  }
+  select:focus,input[type=text]:focus{border-color:#3c5a7a}
+  label.fld{display:block;font-size:12px;color:var(--dim);margin:14px 0 6px}
+  .bar{height:8px;border-radius:999px;background:#1c2432;overflow:hidden;margin:16px 0 10px}
+  .bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+  .log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:#9fb0c9;
+    max-height:430px;overflow:auto;background:#0d1119;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .log div{padding:1px 0}
+  .state{font-size:12.5px;color:var(--dim)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .err{color:var(--err)}
+  .result{border:1px solid rgba(34,197,94,.35);background:rgba(34,197,94,.08);border-radius:12px;padding:14px;margin-top:14px;display:none}
+  .result.show{display:block}
+  .result .t{font-weight:650;color:var(--ok);margin-bottom:8px;font-size:14px}
+  .hidden{display:none !important}
 </style>
 </head>
 <body>
-<h1>Authorization callback</h1>
-<p>This page confirms the redirect URI is reachable. After you authorize the app on TikTok, you will land here with a <code>code</code> in the address bar.</p>
-<div class="box">
-<strong>What to do:</strong> copy the full URL from your browser address bar and send it back. It looks like:<br>
-<code>?code=XXXXXX&amp;state=YYYYYY</code>
-</div>
-<p style="margin-top:24px;font-size:13px;color:#666">
-<a href="tos.html">Terms of Service</a> · <a href="privacy.html">Privacy Policy</a>
-</p>
+<header>
+  <div class="logo">Z</div>
+  <div>
+    <h1>ZL Reels Publisher</h1>
+    <div class="sub">Personal publishing console · TikTok Content Posting API</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="badge env" id="envBadge">—</span>
+  <span class="badge" id="scopeBadge">—</span>
+  <span class="dot" id="dot"></span>
+</header>
+
+<main>
+  <div>
+    <section class="card">
+      <h2>Account connection</h2>
+      <div id="disconnected">
+        <div class="state" style="margin-bottom:14px">
+          No TikTok account connected. Authorize this console to publish videos to your own account.
+        </div>
+        <button id="btnConnect">Connect with TikTok</button>
+      </div>
+      <div id="connected" class="hidden">
+        <div class="kv">
+          <div class="k">Account</div><div class="v" id="vAccount">—</div>
+          <div class="k">Open ID</div><div class="v" id="vOpenId">—</div>
+          <div class="k">Scopes</div><div class="v" id="vScope">—</div>
+          <div class="k">Token expires</div><div class="v" id="vExp">—</div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="ghost" id="btnRefresh">Refresh token</button>
+          <button class="ghost" id="btnReauth">Re-authorize</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Video library</h2>
+      <div class="videos" id="videos"><div class="state">Loading…</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Publish</h2>
+      <label class="fld">Caption</label>
+      <input type="text" id="caption" placeholder="Caption / hashtags" />
+      <label class="fld">Privacy level</label>
+      <select id="privacy">
+        <option value="SELF_ONLY">SELF_ONLY — only me</option>
+        <option value="MUTUAL_FOLLOW_FRIENDS">MUTUAL_FOLLOW_FRIENDS</option>
+        <option value="PUBLIC_TO_EVERYONE">PUBLIC_TO_EVERYONE</option>
+      </select>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="row">
+        <button class="primary" id="btnPublish" disabled>Publish to TikTok</button>
+        <span class="state" id="publishState"></span>
+      </div>
+      <div class="result" id="result">
+        <div class="t">Published successfully</div>
+        <div class="kv">
+          <div class="k">publish_id</div><div class="v" id="rPubId">—</div>
+          <div class="k">status</div><div class="v" id="rStatus">—</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside>
+    <section class="card">
+      <h2>Activity log</h2>
+      <div class="log" id="log"><div>Console ready.</div></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+const LOCAL = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+const API = LOCAL ? "" : "http://127.0.0.1:8765";
+let SEL = null;
+
+const $ = id => document.getElementById(id);
+function log(msg, cls) {
+  const d = document.createElement("div");
+  d.textContent = msg;
+  if (cls) d.className = cls;
+  $("log").appendChild(d);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+async function api(path, opt) {
+  const r = await fetch(API + path, Object.assign({headers: {"Content-Type": "application/json"}}, opt || {}));
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = {ok: false, error: "bad json"}; }
+  return j;
+}
+
+async function loadStatus() {
+  const s = await api("/api/status");
+  if (!s.ok) { log("status failed: " + (s.error || ""), "err"); return; }
+  $("envBadge").textContent = s.env;
+  $("scopeBadge").textContent = s.scope || "—";
+  if (s.connected) {
+    $("dot").classList.add("on");
+    $("disconnected").classList.add("hidden");
+    $("connected").classList.remove("hidden");
+    $("vAccount").textContent = s.account || "—";
+    $("vOpenId").textContent = s.open_id || "—";
+    $("vScope").textContent = s.scope || "—";
+    $("vExp").textContent = s.token_expires_at || "—";
+    log("connected as " + s.account);
+    loadCreator();
+  } else {
+    $("dot").classList.remove("on");
+    $("connected").classList.add("hidden");
+    $("disconnected").classList.remove("hidden");
+    log(s.has_token ? "token expired — please re-authorize" : "not authorized yet", "warn");
+  }
+  $("btnPublish").disabled = !SEL || !s.connected;
+}
+
+async function loadCreator() {
+  const c = await api("/api/creator");
+  if (!c.ok) { log("creator_info: " + (c.error || ""), "err"); return; }
+  log("creator_info ok · @" + c.username + " · max " + c.max_duration + "s");
+}
+
+async function loadVideos() {
+  const v = await api("/api/videos");
+  const box = $("videos");
+  if (!v.ok || !v.videos.length) { box.innerHTML = '<div class="state">No videos found.</div>'; return; }
+  box.innerHTML = "";
+  v.videos.forEach(x => {
+    const el = document.createElement("div");
+    el.className = "vid";
+    el.innerHTML = '<div class="rid"></div><div><div class="name">' + x.name +
+      '</div><div class="meta">' + x.duration + 's · ' + x.width + 'x' + x.height +
+      ' · ' + x.size_mb + ' MB</div></div>';
+    el.onclick = () => {
+      document.querySelectorAll(".vid").forEach(n => n.classList.remove("sel"));
+      el.classList.add("sel");
+      SEL = x;
+      $("caption").value = x.title || "";
+      $("btnPublish").disabled = false;
+      log("selected " + x.name);
+    };
+    box.appendChild(el);
+  });
+}
+
+function setProgress(p, text) {
+  $("barFill").style.width = p + "%";
+  if (text !== undefined) $("publishState").textContent = text;
+}
+
+async function publish() {
+  if (!SEL) return;
+  $("result").classList.remove("show");
+  $("btnPublish").disabled = true;
+  setProgress(5, "creating upload…");
+  log("publishing " + SEL.name + " (" + $("privacy").value + ")");
+  const r = await api("/api/publish", {
+    method: "POST",
+    body: JSON.stringify({index: SEL.index, title: $("caption").value, privacy: $("privacy").value})
+  });
+  if (!r.ok) {
+    $("btnPublish").disabled = false;
+    setProgress(0, "");
+    log("publish failed: " + (r.error || ""), "err");
+    return;
+  }
+  poll(r.id, 0);
+}
+
+async function poll(id, seen) {
+  for (let i = 0; i < 240; i++) {
+    await new Promise(r => setTimeout(r, 1200));
+    const s = await api("/api/publish/" + id);
+    if (!s.ok) continue;
+    if (typeof s.progress === "number") setProgress(s.progress, s.status_text || s.status);
+    if (s.logs && s.logs.length > seen) {
+      s.logs.slice(seen).forEach(l => log(l));
+      seen = s.logs.length;
+    }
+    if (s.status === "done") {
+      setProgress(100, "PUBLISH_COMPLETE");
+      $("result").classList.add("show");
+      $("rPubId").textContent = s.publish_id || "—";
+      $("rStatus").textContent = "PUBLISH_COMPLETE";
+      $("btnPublish").disabled = false;
+      log("PUBLISH_COMPLETE", "ok");
+      return;
+    }
+    if (s.status === "error") {
+      setProgress(0, "error");
+      $("btnPublish").disabled = false;
+      log("error: " + s.error, "err");
+      return;
+    }
+  }
+}
+
+$("btnConnect").onclick = async () => {
+  const a = await api("/api/auth-url");
+  if (!a.ok) { log("failed to create auth url", "err"); return; }
+  log("redirecting to TikTok authorization …");
+  location.href = a.url;
+};
+$("btnRefresh").onclick = async () => {
+  log("refreshing token …");
+  const r = await api("/api/refresh", {method: "POST"});
+  log(r.ok ? "token refreshed" : ("refresh failed: " + r.error), r.ok ? "ok" : "err");
+  loadStatus();
+};
+$("btnReauth").onclick = () => $("btnConnect").click();
+$("btnPublish").onclick = publish;
+
+(async function init() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("code")) {
+    log("authorization callback received — exchanging code for token …");
+    const r = await api("/api/exchange", {method: "POST", body: JSON.stringify({code: q.get("code")})});
+    log(r.ok ? ("authorized: " + (r.account || "")) : ("token exchange failed: " + (r.error || "")), r.ok ? "ok" : "err");
+    history.replaceState({}, "", location.pathname);
+  }
+  await loadStatus();
+  await loadVideos();
+})();
+</script>
 </body>
 </html>
